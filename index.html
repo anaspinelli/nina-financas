@@ -899,7 +899,7 @@ body{min-height:100vh}
     <h1>Nina Finanças</h1>
     <p id="acMsg">Entre com o e-mail que você usou na compra.</p>
     <div class="field"><label for="acEmail">Seu e-mail da compra</label><input id="acEmail" type="email" inputmode="email" autocomplete="email" required placeholder="voce@email.com"></div>
-    <div class="field"><label for="acCodigo">Código de acesso</label><input id="acCodigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="NINA-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:1px"></div>
+    <div class="field"><label for="acCodigo">Código de acesso</label><input id="acCodigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="NINA-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:1px"></div>
     <div class="aviso">✨ <b>Primeira vez?</b> Deixe o código em branco. A Nina cria o seu código e mostra na tela. Guarde ele: você vai precisar se trocar de celular.</div>
     <p class="small" id="acErro" style="color:var(--bad);font-weight:700;text-align:center" hidden></p>
     <button class="btn block" type="submit" id="acBtn">Entrar</button>
@@ -2092,7 +2092,9 @@ async function rpc(fn,args){const h={'Content-Type':'application/json',apikey:SU
 const ERROS={nao_encontrado:'Não achei uma compra com esse e-mail. Confira se é o mesmo e-mail que você usou para comprar.',codigo_errado:'Esse código não confere. Ele começa com NINA-. Se você perdeu, fale com o suporte.',precisa_codigo:'Este e-mail já foi ativado antes. Digite o código de acesso que apareceu na primeira vez.',bloqueada:'Este acesso está bloqueado. Fale com o suporte.',limite_trocas:'Você trocou de celular muitas vezes este mês. Fale com o suporte para liberar.',dados:'Preencha o seu e-mail.'};
 function mostraAcesso(msg){$('#acesso').hidden=false;$('#acMsg').textContent=msg||'Entre com o e-mail que você usou na compra.';const l=lsGet('nina_lic',null);if(l&&l.email)$('#acEmail').value=l.email;
   const s=suporteLink();$('#acSuporte').hidden=!s;if(s)$('#acSuporte').href=s;setTimeout(()=>($('#acEmail').value?$('#acCodigo'):$('#acEmail')).focus(),100)}
-$('#acForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#acEmail').value.trim().toLowerCase();const codigo=$('#acCodigo').value.trim().toUpperCase().replace(/\s+/g,'');const er=$('#acErro');er.hidden=true;
+function fmtCod(c,fim){c=c.slice(0,12);let s=c.match(/.{1,4}/g)?.join('-')||'';if(fim&&c.length%4===0&&c.length>0&&c.length<12)s+='-';return s}
+$('#acCodigo').addEventListener('input',e=>{const el=e.target;el.value=fmtCod(el.value.toUpperCase().replace(/[^A-Z0-9]/g,''),!/^delete/.test(e.inputType||''))});
+$('#acForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#acEmail').value.trim().toLowerCase();let cc=$('#acCodigo').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(cc.length===8)cc='NINA'+cc;const codigo=cc?fmtCod(cc,false):'';const er=$('#acErro');er.hidden=true;
   if(!/^\S+@\S+\.\S+$/.test(email)){er.textContent='Digite um e-mail válido.';er.hidden=false;return}
   const b=$('#acBtn');b.disabled=true;b.textContent='Conferindo...';
   try{const r=await rpc('ativar',{p_email:email,p_codigo:codigo,p_aparelho:aparelhoId()});
